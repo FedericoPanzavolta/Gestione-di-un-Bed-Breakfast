@@ -439,8 +439,7 @@ def check_out(request, codice_prenotazione):
         metodo = request.POST.get('metodo')  # 'contanti' | 'carta' | 'bonifico'
         if metodo not in ('contanti', 'carta', 'bonifico'):
             messages.error(request, "Metodo di pagamento non valido.")
-            return render(request, 'receptionist/check_out.html',
-                          {'prenotazione': prenotazione, 'riepilogo': riepilogo})
+            return render(request, 'receptionist/check_out.html', {'prenotazione': prenotazione, 'riepilogo': riepilogo})
 
         camera = riepilogo['camera']
         importo_totale = riepilogo['importo_totale']
@@ -461,7 +460,7 @@ def check_out(request, codice_prenotazione):
         messages.success(request, f"Check-out registrato. Totale addebitato: {importo_totale} €.")
         return redirect('BedAndBreakfast:arrivi_partenze')
 
-    return render(request, 'receptionist/check_out.html', {'prenotazione': prenotazione})
+    return render(request, 'receptionist/check_out.html', {'prenotazione': prenotazione, 'riepilogo': riepilogo})
 
 
 def arrivi_partenze(request):
