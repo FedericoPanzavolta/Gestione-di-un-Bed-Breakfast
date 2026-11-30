@@ -37,6 +37,13 @@
                         <label class="form-check-label" for="metodo-bonifico">Bonifico</label>
                     </div>
                 </fieldset>
+
+                {% if riepilogo.notti_extra %}
+                <div class="alert alert-warning">
+                    Check-out in ritardo di {{ riepilogo.notti_extra }} giorn{{ riepilogo.notti_extra|pluralize:"o,i" }}:
+                    vengono addebitate le notti aggiuntive e una penale.
+                </div>
+                {% endif %}
             
                 <h3 class="h6">Riepilogo</h3>
                 <table class="table table-sm mb-4">
@@ -49,6 +56,16 @@
                         </td>
                         <td class="text-end">{{ riepilogo.totale_camera }} &euro;</td>
                     </tr>
+                    {% if riepilogo.notti_extra %}
+                    <tr>
+                        <td>Notti aggiuntive: {{ riepilogo.notti_extra }} &times; {{ riepilogo.costo_notte }} &euro;</td>
+                        <td class="text-end">{{ riepilogo.totale_extra }} &euro;</td>
+                    </tr>
+                    <tr>
+                        <td>Penale per il ritardo ({{ riepilogo.percentuale_penale|floatformat:0 }}% delle notti aggiuntive)</td>
+                        <td class="text-end">{{ riepilogo.penale }} &euro;</td>
+                    </tr>
+                    {% endif %}
                     {% for inc in riepilogo.servizi %}
                     <tr>
                         <td>{{ inc.nomeservizio.nome }}</td>
