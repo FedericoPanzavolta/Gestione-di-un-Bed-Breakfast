@@ -1,5 +1,6 @@
 import calendar
 from datetime import date, timedelta
+from decimal import Decimal
 
 from django.contrib import messages
 from django.db import transaction
