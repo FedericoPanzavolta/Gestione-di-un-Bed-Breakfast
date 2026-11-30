@@ -53,6 +53,8 @@ urlpatterns = [
     path('gestione/camere/aggiungi/', views.aggiungi_camera, name='aggiungi_camera'),
     path('gestione/camere/<int:piano>/<int:numero_camera>/modifica/', views.modifica_camera, name='modifica_camera'),
     path('gestione/camere/<int:piano>/<int:numero_camera>/elimina/',  views.elimina_camera, name='elimina_camera'),
+    path('gestione/recensioni/', views.elenco_recensioni, name='elenco_recensioni'),
+    path('gestione/recensioni/<int:piano>/<int:numero_camera>/', views.recensioni_camera, name='recensioni_camera'),
 
     # Personale (chiave: documento d'identità)
     path('gestione/personale/', views.gestione_personale, name='gestione_personale'),
