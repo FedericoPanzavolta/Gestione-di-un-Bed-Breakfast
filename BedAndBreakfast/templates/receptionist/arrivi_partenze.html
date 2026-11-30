@@ -70,6 +70,30 @@
   </div>
 {% endif %}
 
+{% if check_out_in_ritardo %}
+  <h3 class="h5 mb-3">Check-out in ritardo</h3>
+  <div class="row g-3 mb-5">
+    {% for prenotazione in check_out_in_ritardo %}
+      <div class="col-md-6">
+        <div class="card p-3 h-100 d-flex flex-row justify-content-between align-items-center flex-wrap gap-2">
+          <div>
+            <strong>{{ prenotazione.camera.tipologia|capfirst }}</strong>
+            — piano {{ prenotazione.piano }}, n. {{ prenotazione.numerocamera }}
+            <span class="d-block text-muted small">
+              Ospite: {{ prenotazione.documentoidentitaospite.nome }} {{ prenotazione.documentoidentitaospite.cognome }}
+              &middot; partenza prevista il {{ prenotazione.datapartenza }}
+            </span>
+          </div>
+          <a class="btn btn-sm btn-clay"
+             href="{% url 'BedAndBreakfast:check_out' codice_prenotazione=prenotazione.codiceprenotazione %}">
+            Vai al check-out
+          </a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
 <h3 class="h5 mb-3">Partenze previste</h3>
 {% if partenze %}
     <div class="row g-3">
