@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}Recensioni camera {{ camera.piano }}/{{ camera.numerocamera }} — Locanda del Colle{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h2 class="mb-1">Recensioni — camera {{ camera.piano }} / {{ camera.numerocamera }}</h2>
+        <p class="text-muted mb-0">
+            {{ camera.tipologia|capfirst }}
+            {% if riepilogo.numero %}
+                &middot; {{ riepilogo.numero }} recension{{ riepilogo.numero|pluralize:"e,i" }}
+                &middot; media {{ riepilogo.media|floatformat:1 }} / 5
+            {% endif %}
+        </p>
+    </div>
+    <a href="{% url 'BedAndBreakfast:elenco_recensioni' %}" class="btn btn-outline-secondary">&larr; Tutte le camere</a>
+</div>
+
+{% for recensione in recensioni %}
+    <div class="card p-3 mb-3">
+        <div class="d-flex justify-content-between flex-wrap gap-2">
+            <strong>{{ recensione.voto }} / 5</strong>
+            <span class="text-muted small">{{ recensione.data}}</span>
+        </div>
+        <p class="mb-2 mt-2">{{ recensione.commento|default:"Nessun commento." }}</p>
+        <span class="text-muted small">
+            {{ recensione.codiceprenotazione.documentoidentitaospite.nome }}
+            {{ recensione.codiceprenotazione.documentoidentitaospite.cognome }}
+            &middot; soggiorno dal {{ recensione.codiceprenotazione.dataarrivo}}
+            al {{ recensione.codiceprenotazione.datapartenza}}
+        </span>
+    </div>
+{% empty %}
+    <p class="text-muted">Nessuna recensione per questa camera.</p>
+{% endfor %}
+
+{% endblock %}
