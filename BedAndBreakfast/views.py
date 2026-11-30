@@ -21,6 +21,12 @@ from .models import (
     Stagione,
 )
 
+# ---------------------------------------------------------------------------
+# Costanti
+# ---------------------------------------------------------------------------
+
+PENALE_RITARDO = Decimal('0.20')
+
 
 # ---------------------------------------------------------------------------
 # Controlli di accesso (basati sulla sessione).
@@ -52,9 +58,9 @@ def personale_autorizzato(request, *ruoli_ammessi):
         return False
     return True
 
-#---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
 # Funzioni di utility
-#---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
 
 def chiudi_prenotazioni_scadute():
     """No-show: prenotazioni attive, senza check-in, con data di partenza già passata."""
@@ -105,26 +111,39 @@ def riepilogo_pagamento(prenotazione):
     camera = Camera.objects.get(piano=prenotazione.piano, numerocamera=prenotazione.numerocamera)
     notti = (prenotazione.datapartenza - prenotazione.dataarrivo).days
 
+    # Check-out in ritardo: ogni giorno oltre la data di partenza è una notte aggiuntiva
+    oggi = timezone.now().date()
+    notti_extra = max(0, (oggi - prenotazione.datapartenza).days)
+
     # Ambiguità 1: il moltiplicatore stagionale si applica solo al prezzo
     # base della camera, non ai servizi aggiuntivi.
     stagione = prenotazione.datainiziostagione
     moltiplicatore = stagione.moltiplicatore if stagione else 1
+    costo_notte = camera.prezzobasenotte * moltiplicatore
 
     servizi = list(
         Include.objects.filter(codiceprenotazione=prenotazione).select_related('nomeservizio')
     )
     totale_servizi = sum(i.nomeservizio.costo for i in servizi)
-    totale_camera = camera.prezzobasenotte * moltiplicatore * notti
+
+    totale_camera = round(costo_notte * notti, 2)
+    totale_extra = round(costo_notte * notti_extra, 2)
+    penale = round(totale_extra * PENALE_RITARDO, 2)
 
     return {
         'camera': camera,
         'notti': notti,
         'stagione': stagione,
         'moltiplicatore': moltiplicatore,
+        'costo_notte': round(costo_notte, 2),
         'servizi': servizi,
-        'totale_camera': round(totale_camera, 2),
         'totale_servizi': totale_servizi,
-        'importo_totale': round(totale_camera + totale_servizi, 2),
+        'totale_camera': totale_camera,
+        'notti_extra': notti_extra,
+        'totale_extra': totale_extra,
+        'percentuale_penale': PENALE_RITARDO * 100,
+        'penale': penale,
+        'importo_totale': totale_camera + totale_extra + penale + totale_servizi,
     }
 
 # ---------------------------------------------------------------------------
@@ -479,11 +498,17 @@ def arrivi_partenze(request):
         dataarrivo__lt=oggi, datapartenza__gt=oggi,
     )
 
+    check_out_in_ritardo = Prenotazione.objects.filter(
+        stato='attiva', datacheckineffettivo__isnull=False,
+        datapartenza__lt=oggi,
+    )
+
     return render(request, 'receptionist/arrivi_partenze.html', {
         'arrivi': arrivi,
         'partenze': partenze,
         'in_ritardo': in_ritardo,
         'data': data_selezionata,
+        'check_out_in_ritardo': check_out_in_ritardo,
     })
 
 
@@ -917,6 +942,50 @@ def servizi_sotto_soglia(request):
     return render(request, 'admin/servizi_sotto_soglia.html', {
         'risultati': risultati,
         'stagioni': Stagione.objects.all().order_by('datainizio'),
+    })
+
+# !!!!!!!!!!!! Nuova operazione admin, correggere relazione!!!!!!!!!!!!
+
+def elenco_recensioni(request):
+    """Admin - Elenco delle camere con numero e media delle recensioni"""
+    if not personale_autorizzato(request, 'amministratore'):
+        return redirect('BedAndBreakfast:login')
+
+    # numero e media recensioni per ogni camera che ne ha
+    riepilogo_per_camera = {
+        (r['codiceprenotazione__piano'], r['codiceprenotazione__numerocamera']): r
+        for r in Recensione.objects
+        .values('codiceprenotazione__piano', 'codiceprenotazione__numerocamera')
+        .annotate(numero=Count('codicerecensione'), media=Avg('voto'))
+    }
+
+    camere = list(Camera.objects.all().order_by('piano', 'numerocamera'))
+    for camera in camere:
+        riga = riepilogo_per_camera.get((camera.piano, camera.numerocamera))
+        camera.numero_recensioni = riga['numero'] if riga else 0
+        camera.media_recensioni = riga['media'] if riga else None
+
+    return render(request, 'admin/elenco_recensioni.html', {'camere': camere})
+
+
+def recensioni_camera(request, piano, numero_camera):
+    """Admin - Tutte le recensioni lasciate per una camera, dalla più recente."""
+    if not personale_autorizzato(request, 'amministratore'):
+        return redirect('BedAndBreakfast:login')
+
+    camera = get_object_or_404(Camera, piano=piano, numerocamera=numero_camera)
+    recensioni = (
+        Recensione.objects
+        .filter(codiceprenotazione__piano=piano, codiceprenotazione__numerocamera=numero_camera)
+        .select_related('codiceprenotazione__documentoidentitaospite')
+        .order_by('-data', '-codicerecensione')
+    )
+    riepilogo = recensioni.aggregate(numero=Count('codicerecensione'), media=Avg('voto'))
+
+    return render(request, 'admin/recensioni_camera.html', {
+        'camera': camera,
+        'recensioni': recensioni,
+        'riepilogo': riepilogo,
     })
 
 
