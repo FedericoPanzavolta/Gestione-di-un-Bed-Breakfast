@@ -10,10 +10,13 @@
             <h2 class="mb-1">Com'è andato il tuo soggiorno?</h2>
             <p class="text-muted mb-4">
                 {{ prenotazione.camera.tipologia|capfirst }} — piano {{ prenotazione.piano }}, n. {{ prenotazione.numerocamera }}
-                <span class="d-block">{{ prenotazione.dataarrivo }} &rarr; {{ prenotazione.datapartenza }}</span>
+                <span class="d-block">
+                    {{ prenotazione.dataarrivo }} &rarr;
+                    {% if prenotazione.pagamento %}{{ prenotazione.pagamento.data }}{% else %}{{ prenotazione.datapartenza }}{% endif %}
+                </span>
             </p>
-        
-            <form method="post">
+
+            <form method="post" id="form-recensione">
                 {% csrf_token %}
 
                 <div class="mb-3">
@@ -27,16 +30,47 @@
                         <option value="1">1 — Scarso</option>
                     </select>
                 </div>
-            
-                <div class="mb-4">
+
+                <div class="mb-3">
                     <label for="commento" class="form-label">Commento <span class="text-muted">(facoltativo)</span></label>
                     <textarea class="form-control" id="commento" name="commento" rows="4" maxlength="300" placeholder="Raccontaci la tua esperienza..."></textarea>
                 </div>
-            
-                <button type="submit" class="btn btn-clay w-100">Invia recensione</button>
+
+                <p class="small text-muted mb-4">Attenzione: una volta inviata, la recensione non potrà essere modificata.</p>
+
+                <button type="button" class="btn btn-clay w-100" id="invia-recensione">Invia recensione</button>
             </form>
         </div>
     </div>
 </div>
 
+<div class="modal fade" id="confermaRecensione" tabindex="-1" aria-labelledby="confermaRecensioneLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="confermaRecensioneLabel">Inviare la recensione?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button>
+            </div>
+            <div class="modal-body">
+                Una volta inviata, la recensione <strong>non potrà più essere modificata né eliminata</strong>. Vuoi continuare?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Torna indietro</button>
+                <button type="submit" form="form-recensione" class="btn btn-clay">Conferma e invia</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.getElementById('invia-recensione').addEventListener('click', function () {
+        var form = document.getElementById('form-recensione');
+        if (form.reportValidity()) {   // controlla prima che il voto sia scelto
+            new bootstrap.Modal(document.getElementById('confermaRecensione')).show();
+        }
+    });
+</script>
 {% endblock %}
