@@ -4,7 +4,7 @@
 
 {% block content %}
 
-<h2 class="mb-1">Recensioni estreme per categoria</h2>
+<h2 class="mb-1">Recensioni medie estreme per categoria</h2>
 <p class="text-muted mb-4">La camera con la media voti più alta e più bassa, per ogni tipologia.</p>
 
 {% if estremi %}
@@ -20,6 +20,7 @@
                         Piano {{ dati.migliore.codiceprenotazione__piano }},
                         n. {{ dati.migliore.codiceprenotazione__numerocamera }}
                         - media {{ dati.migliore.media_voto|floatformat:1 }} / 5
+                        ({{ dati.migliore.numero_recensioni }} recension{{ dati.migliore.numero_recensioni|pluralize:"e,i" }})
                     </p>
                 </div>
             
@@ -29,6 +30,7 @@
                         Piano {{ dati.peggiore.codiceprenotazione__piano }},
                         n. {{ dati.peggiore.codiceprenotazione__numerocamera }}
                         - media {{ dati.peggiore.media_voto|floatformat:1 }} / 5
+                        ({{ dati.peggiore.numero_recensioni }} recension{{ dati.peggiore.numero_recensioni|pluralize:"e,i" }})
                     </p>
                 </div>
             </div>
