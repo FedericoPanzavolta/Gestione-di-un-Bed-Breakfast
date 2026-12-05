@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}La tua recensione — Locanda del Colle{% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h2 class="mb-1">La tua recensione</h2>
+            <p class="text-muted mb-4">
+                {{ prenotazione.camera.tipologia|capfirst }} — piano {{ prenotazione.piano }}, n. {{ prenotazione.numerocamera }}
+                <span class="d-block">
+                    {{ prenotazione.dataarrivo }} &rarr;
+                    {% if prenotazione.pagamento %}{{ prenotazione.pagamento.data }}{% else %}{{ prenotazione.datapartenza }}{% endif %}
+                </span>
+            </p>
+
+            <p class="mb-1"><strong>Voto:</strong> {{ recensione.voto }} / 5</p>
+            <p class="text-muted small mb-3">Lasciata il {{ recensione.data }}</p>
+
+            <p class="mb-4">{{ recensione.commento|default:"Nessun commento." }}</p>
+
+            <p class="small text-muted">Le recensioni inviate non possono essere modificate.</p>
+            <a href="{% url 'BedAndBreakfast:le_mie_prenotazioni' %}" class="btn btn-clay">&larr; Le mie prenotazioni</a>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
