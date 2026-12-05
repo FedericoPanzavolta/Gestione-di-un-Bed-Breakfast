@@ -24,13 +24,26 @@
                 <tr>
                     <td>{{ prenotazione.camera.tipologia|capfirst }} — piano {{ prenotazione.piano }}, n. {{ prenotazione.numerocamera }}</td>
                     <td>{{ prenotazione.dataarrivo }}</td>
-                    <td>{{ prenotazione.datapartenza }}</td>
+                    <td>
+                    {% if prenotazione.stato == 'completata' and prenotazione.pagamento %}
+                        {{ prenotazione.pagamento.data }}
+                        {% if prenotazione.pagamento.data != prenotazione.datapartenza %}
+                            <span class="d-block small text-muted">(prevista: {{ prenotazione.datapartenza }})</span>
+                        {% endif %}
+                    {% else %}
+                        {{ prenotazione.datapartenza }}
+                    {% endif %}
+                    </td>
                     <td>{{ prenotazione.numeroospiti }}</td>
                     <td>
                     {% if prenotazione.stato == 'attiva' %}
                         <span class="badge text-bg-info">Attiva</span>
                     {% elif prenotazione.stato == 'completata' %}
-                        <span class="badge text-bg-success">Completata</span>
+                        {% if prenotazione.pagamento and prenotazione.pagamento.data > prenotazione.datapartenza %}
+                            <span class="badge text-bg-success">Completata in ritardo</span>
+                        {% else %}
+                            <span class="badge text-bg-success">Completata</span>
+                        {% endif %}
                     {% elif prenotazione.stato == 'no_show' %}
                         <span class="badge text-bg-warning">Non presentato</span>
                     {% else %}
@@ -46,9 +59,15 @@
                             </button>
                         </form>
                     {% elif prenotazione.stato == 'completata' %}
-                        <a class="btn btn-sm btn-clay" href="{% url 'BedAndBreakfast:lascia_recensione' codice_prenotazione=prenotazione.codiceprenotazione %}">
-                            Lascia una recensione
-                        </a>
+                        {% if prenotazione.recensione %}
+                            <a class="btn btn-sm btn-clay" href="{% url 'BedAndBreakfast:vedi_recensione' codice_prenotazione=prenotazione.codiceprenotazione %}">
+                                Visualizza la recensione
+                            </a>
+                        {% else %}
+                            <a class="btn btn-sm btn-clay" href="{% url 'BedAndBreakfast:lascia_recensione' codice_prenotazione=prenotazione.codiceprenotazione %}">
+                                Lascia una recensione
+                            </a>
+                        {% endif %}
                     {% endif %}
                     </td>
                 </tr>
