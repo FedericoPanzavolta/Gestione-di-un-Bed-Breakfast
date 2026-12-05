@@ -147,6 +147,25 @@ def riepilogo_pagamento(prenotazione):
         'importo_totale': totale_camera + totale_extra + penale + totale_servizi,
     }
 
+def fine_effettiva(prenotazione, data_pagamento, oggi):
+    """Primo giorno (escluso) in cui la camera non è più occupata dal soggiorno.
+
+    Tiene conto del check-out in ritardo: le notti extra addebitate contano come occupate.
+    """
+    if prenotazione.stato == 'completata' and data_pagamento:
+        return max(prenotazione.datapartenza, data_pagamento)
+    if prenotazione.datacheckineffettivo is not None:   # ospite ancora in camera
+        return max(prenotazione.datapartenza, oggi)
+    return prenotazione.datapartenza
+
+def prenotazioni_ospiti_in_ritardo():
+    """Prenotazioni con check-in fatto, partenza prevista già passata e check-out non registrato."""
+    return Prenotazione.objects.filter(
+        stato='attiva',
+        datacheckineffettivo__isnull=False,
+        datapartenza__lt=timezone.now().date(),
+    )
+
 # ---------------------------------------------------------------------------
 # OSPITE — O1-O6
 # ---------------------------------------------------------------------------
@@ -213,6 +232,11 @@ def verifica_disponibilita(request):
             ).values_list('piano', 'numerocamera')
             camere_occupate = set(prenotazioni_sovrapposte)
 
+             # una camera con un ospite in ritardo sul check-out non è prenotabile
+            camere_occupate |= set(
+                prenotazioni_ospiti_in_ritardo().values_list('piano', 'numerocamera')
+            )
+
             camere_disponibili = [
                 c for c in candidate if (c.piano, c.numerocamera) not in camere_occupate
             ]
@@ -262,6 +286,12 @@ def effettua_prenotazione(request, piano, numero_camera):
             ).exists()
             if sovrapposta:
                 messages.error(request, "La camera non è più disponibile per queste date.")
+                return redirect('BedAndBreakfast:verifica_disponibilita')
+
+            if prenotazioni_ospiti_in_ritardo().filter(
+                piano=piano, numerocamera=numero_camera,
+            ).exists():
+                messages.error(request, "La camera non è al momento prenotabile: è ancora occupata da un ospite che deve effettuare il check-out.")
                 return redirect('BedAndBreakfast:verifica_disponibilita')
 
             # Ambiguità 2/9: la stagione applicabile è quella in cui ricade
@@ -328,7 +358,7 @@ def le_mie_prenotazioni(request):
 
     prenotazioni = Prenotazione.objects.filter(
         documentoidentitaospite_id=request.session['ospite_pk'],
-    ).order_by('-dataarrivo')
+    ).select_related('recensione', 'pagamento').order_by('-dataarrivo')
 
     return render(request, 'ospiti/le_mie_prenotazioni.html', {
         'prenotazioni': prenotazioni,
@@ -341,7 +371,7 @@ def lascia_recensione(request, codice_prenotazione):
         return redirect('BedAndBreakfast:login')
 
     prenotazione = get_object_or_404(
-        Prenotazione,
+        Prenotazione.objects.select_related('pagamento'),
         codiceprenotazione=codice_prenotazione,
         documentoidentitaospite_id=request.session['ospite_pk'],
         stato='completata',
@@ -372,6 +402,21 @@ def lascia_recensione(request, codice_prenotazione):
         return redirect('BedAndBreakfast:le_mie_prenotazioni')
 
     return render(request, 'ospiti/lascia_recensione.html', {'prenotazione': prenotazione})
+
+def vedi_recensione(request, codice_prenotazione):
+    """O6 (consultazione) - Mostra all'ospite la recensione che ha lasciato per un proprio soggiorno."""
+    if not ospite_loggato(request):
+        return redirect('BedAndBreakfast:login')
+
+    recensione = get_object_or_404(
+        Recensione.objects.select_related('codiceprenotazione', 'codiceprenotazione__pagamento'),
+        codiceprenotazione_id=codice_prenotazione,
+        codiceprenotazione__documentoidentitaospite_id=request.session['ospite_pk'],
+    )
+    return render(request, 'ospiti/vedi_recensione.html', {
+        'recensione': recensione,
+        'prenotazione': recensione.codiceprenotazione,
+    })
 
 
 # ---------------------------------------------------------------------------
@@ -499,10 +544,7 @@ def arrivi_partenze(request):
         dataarrivo__lt=oggi, datapartenza__gt=oggi,
     )
 
-    check_out_in_ritardo = Prenotazione.objects.filter(
-        stato='attiva', datacheckineffettivo__isnull=False,
-        datapartenza__lt=oggi,
-    )
+    check_out_in_ritardo = prenotazioni_ospiti_in_ritardo()
 
     return render(request, 'receptionist/arrivi_partenze.html', {
         'arrivi': arrivi,
@@ -596,6 +638,7 @@ def elimina_camera(request, piano, numero_camera):
     camera.attivo = False
     camera.save()
     messages.success(request, "Camera disattivata.")
+    return redirect('BedAndBreakfast:gestione_camere')
 
     
 
@@ -786,26 +829,32 @@ def tasso_occupazione(request):
     chiudi_prenotazioni_scadute()
     d_inizio, d_fine = mese_selezionato(request)  # d_fine = primo giorno del mese dopo (escluso)
     notti_totali = (d_fine - d_inizio).days
+    oggi = timezone.now().date()
+    pagamenti = dict(Pagamento.objects.values_list('codiceprenotazione_id', 'data'))
 
     risultati = []
     # tutte le camere, non solo quelle attive: una camera disattivata compare
     # solo se nel mese ha avuto soggiorni (si veda più sotto)
     for camera in Camera.objects.all():
-        prenotazioni = list(Prenotazione.objects.filter(
+        candidate = Prenotazione.objects.filter(
             piano=camera.piano, numerocamera=camera.numerocamera,
             stato__in=['attiva', 'completata'],
-            dataarrivo__lt=d_fine, datapartenza__gt=d_inizio,
-        ))
+            dataarrivo__lt=d_fine,
+        )
 
-        if not camera.attivo and not prenotazioni:
+        soggiorni = []
+        for p in candidate:
+            fine = fine_effettiva(p, pagamenti.get(p.codiceprenotazione), oggi)
+            if fine > d_inizio:
+                soggiorni.append((p.dataarrivo, fine))
+
+        if not camera.attivo and not soggiorni:
             continue
 
         # si contano solo le notti che cadono dentro il mese
         notti_occupate = 0
-        for p in prenotazioni:
-            inizio_sovrapposizione = max(p.dataarrivo, d_inizio)
-            fine_sovrapposizione = min(p.datapartenza, d_fine)
-            notti_occupate += (fine_sovrapposizione - inizio_sovrapposizione).days
+        for arrivo, fine in soggiorni:
+            notti_occupate += (min(fine, d_fine) - max(arrivo, d_inizio)).days
 
         risultati.append({
             'camera': camera,
@@ -885,7 +934,7 @@ def recensioni_estreme(request):
     medie_per_camera = (
         Recensione.objects
         .values('codiceprenotazione__piano', 'codiceprenotazione__numerocamera')
-        .annotate(media_voto=Avg('voto'))
+        .annotate(media_voto=Avg('voto'), numero_recensioni=Count('codicerecensione'))
     )
 
     # una sola query su Camera (una ventina di righe), poi lookup in memoria
