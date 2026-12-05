@@ -26,7 +26,7 @@ urlpatterns = [
     path('prenotazioni/', views.le_mie_prenotazioni, name='le_mie_prenotazioni'),
     path('prenotazioni/<int:codice_prenotazione>/cancella/', views.cancella_prenotazione, name='cancella_prenotazione'),
     path('prenotazioni/<int:codice_prenotazione>/recensione/', views.lascia_recensione, name='lascia_recensione'),
-
+    path('prenotazioni/<int:codice_prenotazione>/recensione/vedi/', views.vedi_recensione, name='vedi_recensione'),
 
     # -----------------------------------------------------------------
     # Receptionist
