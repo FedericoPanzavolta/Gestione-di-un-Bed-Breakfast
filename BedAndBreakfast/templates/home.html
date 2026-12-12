@@ -25,16 +25,31 @@
     {% elif request.session.ruolo_personale == 'addetto_pulizie' %}
         <a href="{% url 'BedAndBreakfast:lista_camere_da_pulire' %}" class="btn btn-clay btn-lg">Camere da pulire</a>
     {% elif request.session.ruolo_personale == 'amministratore' %}
-        <a class="nav-link dropdown-toggle btn btn-clay" href="#" role="button" data-bs-toggle="dropdown" style="width:15%">
-            Statistiche
-        </a>
-        <ul class="dropdown-menu">
-            <li><a class="dropdown-item" href="{% url 'BedAndBreakfast:tasso_occupazione' %}">Tasso di occupazione</a></li>
-            <li><a class="dropdown-item" href="{% url 'BedAndBreakfast:fatturato_mensile' %}">Fatturato mensile</a></li>
-            <li><a class="dropdown-item" href="{% url 'BedAndBreakfast:servizi_piu_richiesti' %}">Servizi più richiesti</a></li>
-            <li><a class="dropdown-item" href="{% url 'BedAndBreakfast:recensioni_estreme' %}">Recensioni estreme</a></li>
-            <li><a class="dropdown-item" href="{% url 'BedAndBreakfast:servizi_sotto_soglia' %}">Servizi sotto soglia</a></li>
-        </ul>
+        <div class="dropdown d-inline-block me-2">
+            <button class="btn btn-clay btn-lg dropdown-toggle" type="button"
+                    data-bs-toggle="dropdown" aria-expanded="false">
+                Gestione
+            </button>
+            <ul class="dropdown-menu dropdown-menu-clay">
+                <li><a class="dropdown-item" href="{% url 'BedAndBreakfast:elenco_recensioni' %}">Recensioni</a></li>
+                <li><a class="dropdown-item" href="{% url 'BedAndBreakfast:arrivi_partenze' %}">Arrivi/partenze</a></li>
+                <li><a class="dropdown-item" href="{% url 'BedAndBreakfast:lista_camere_da_pulire' %}">Camere da pulire</a></li>
+            </ul>
+        </div>
+
+        <div class="dropdown d-inline-block">
+            <button class="btn btn-clay btn-lg dropdown-toggle" type="button"
+                    data-bs-toggle="dropdown" aria-expanded="false">
+                Statistiche
+            </button>
+            <ul class="dropdown-menu dropdown-menu-clay">
+                <li><a class="dropdown-item" href="{% url 'BedAndBreakfast:tasso_occupazione' %}">Tasso di occupazione</a></li>
+                <li><a class="dropdown-item" href="{% url 'BedAndBreakfast:fatturato_mensile' %}">Fatturato mensile</a></li>
+                <li><a class="dropdown-item" href="{% url 'BedAndBreakfast:servizi_piu_richiesti' %}">Servizi più richiesti</a></li>
+                <li><a class="dropdown-item" href="{% url 'BedAndBreakfast:recensioni_estreme' %}">Recensioni estreme</a></li>
+                <li><a class="dropdown-item" href="{% url 'BedAndBreakfast:servizi_sotto_soglia' %}">Servizi sotto soglia</a></li>
+            </ul>
+        </div>
     {% endif %}
 {% endif %}
 </div>
