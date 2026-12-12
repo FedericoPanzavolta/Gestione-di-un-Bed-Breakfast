@@ -52,12 +52,10 @@
                     </td>
                     <td class="text-end">
                     {% if prenotazione.stato == 'attiva' and not prenotazione.datacheckineffettivo %}
-                        <form method="post" action="{% url 'BedAndBreakfast:cancella_prenotazione' codice_prenotazione=prenotazione.codiceprenotazione %}" class="d-inline">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Confermi la cancellazione?');">
-                                Cancella
-                            </button>
-                        </form>
+                        <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#cancelModal" 
+                        data-action="{% url 'BedAndBreakfast:cancella_prenotazione' codice_prenotazione=prenotazione.codiceprenotazione %}">
+                            Cancella
+                        </button>
                     {% elif prenotazione.stato == 'completata' %}
                         {% if prenotazione.recensione %}
                             <a class="btn btn-sm btn-clay" href="{% url 'BedAndBreakfast:vedi_recensione' codice_prenotazione=prenotazione.codiceprenotazione %}">
@@ -80,4 +78,33 @@
     <a href="{% url 'BedAndBreakfast:verifica_disponibilita' %}" class="btn btn-clay">Crea una prenotazione</a>
 {% endif %}
 
+<div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" id="cancelForm">
+                {% csrf_token %}
+                <div class="modal-header border-0 pb-0">
+                    <h2 class="modal-title h5" id="cancelModalLabel">Cancellare la prenotazione?</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button>
+                </div>
+                <div class="modal-body">
+                    La prenotazione verrà cancellata e l'operazione non può essere annullata.
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annulla</button>
+                    <button type="submit" class="btn btn-danger">Cancella prenotazione</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.getElementById('cancelModal').addEventListener('show.bs.modal', function (event) {
+        document.getElementById('cancelForm').action = event.relatedTarget.dataset.action;
+    });
+</script>
 {% endblock %}
