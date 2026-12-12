@@ -114,7 +114,7 @@
                 <a class="nav-link" href="{% url 'BedAndBreakfast:le_mie_prenotazioni' %}">Le mie prenotazioni</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" href="{% url 'BedAndBreakfast:logout' %}">Esci</a>
+                <a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#logoutModal">Esci</a>
             </li>
 
         {% elif request.session.personale_pk %}
@@ -166,7 +166,7 @@
                 <span class="badge badge-ruolo rounded-pill me-2">{{ request.session.ruolo_personale }}</span>
             </li>
             <li class="nav-item">
-                <a class="nav-link" href="{% url 'BedAndBreakfast:logout' %}">Esci</a>
+                <a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#logoutModal">Esci</a>
             </li>
 
         {% else %}
@@ -196,6 +196,26 @@
         </div>
     {% endfor %}
     </div>
+{% endif %}
+
+{% if request.session.ospite_pk or request.session.personale_pk %}
+<div class="modal fade" id="logoutModal" tabindex="-1" aria-labelledby="logoutModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0 pb-0">
+                <h2 class="modal-title h5" id="logoutModalLabel">Vuoi uscire?</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button>
+            </div>
+            <div class="modal-body">
+                Verrai disconnesso dalla Locanda del Colle e dovrai accedere di nuovo per continuare.
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annulla</button>
+                <a href="{% url 'BedAndBreakfast:logout' %}" class="btn btn-danger">Esci</a>
+            </div>
+        </div>
+    </div>
+</div>
 {% endif %}
 
 <main class="container py-5">
