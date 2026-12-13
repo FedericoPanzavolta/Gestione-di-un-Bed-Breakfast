@@ -620,8 +620,7 @@ def aggiungi_camera(request):
 
 
 def elimina_camera(request, piano, numero_camera):
-    """A1.2 - Disattiva una camera (soft delete tramite 'attivo': si veda la nota su
-    PROTECT/storico discussa per la relazione con Prenotazione e Pulizia)."""
+    """A1.2 - Disattiva una camera (soft delete tramite 'attivo')."""
     if not personale_autorizzato(request, 'amministratore'):
         return redirect('BedAndBreakfast:login')
 
@@ -638,6 +637,20 @@ def elimina_camera(request, piano, numero_camera):
     camera.attivo = False
     camera.save()
     messages.success(request, "Camera disattivata.")
+    return redirect('BedAndBreakfast:gestione_camere')
+
+def riattiva_camera(request, piano, numero_camera):
+    """A1.2 (inverso) - Riattiva una camera disattivata."""
+    if not personale_autorizzato(request, 'amministratore'):
+        return redirect('BedAndBreakfast:login')
+
+    if request.method != 'POST':
+        return redirect('BedAndBreakfast:gestione_camere')
+
+    camera = get_object_or_404(Camera, piano=piano, numerocamera=numero_camera)
+    camera.attivo = True
+    camera.save()
+    messages.success(request, "Camera riattivata.")
     return redirect('BedAndBreakfast:gestione_camere')
 
     
@@ -714,6 +727,19 @@ def elimina_personale(request, documento_identita):
     messages.success(request, "Membro del personale disattivato.")
     return redirect('BedAndBreakfast:gestione_personale')
 
+def riattiva_personale(request, documento_identita):
+    """A2.2 (inverso) - Riattiva un membro del personale disattivato."""
+    if not personale_autorizzato(request, 'amministratore'):
+        return redirect('BedAndBreakfast:login')
+
+    if request.method != 'POST':
+        return redirect('BedAndBreakfast:gestione_personale')
+
+    persona = get_object_or_404(Personale, documentoidentita=documento_identita)
+    persona.attivo = True
+    persona.save()
+    messages.success(request, "Membro del personale riattivato.")
+    return redirect('BedAndBreakfast:gestione_personale')
 
 def modifica_personale(request, documento_identita):
     """A2.3 - Modifica i dati (es. contatti/ruolo) di un membro del personale."""
@@ -769,6 +795,20 @@ def elimina_servizio(request, nome):
     messages.success(request, "Servizio disattivato.")
     return redirect('BedAndBreakfast:gestione_servizi')
 
+def riattiva_servizio(request, nome):
+    """A3.2 (inverso) - Riattiva un servizio aggiuntivo disattivato."""
+    if not personale_autorizzato(request, 'amministratore'):
+        return redirect('BedAndBreakfast:login')
+
+    if request.method != 'POST':
+        return redirect('BedAndBreakfast:gestione_servizi')
+
+    servizio = get_object_or_404(ServizioAggiuntivo, nome=nome)
+    servizio.attivo = True
+    servizio.save()
+    messages.success(request, "Servizio riattivato.")
+    return redirect('BedAndBreakfast:gestione_servizi')
+
 
 def modifica_servizio(request, nome):
     """A3.3 - Modifica descrizione/costo di un servizio aggiuntivo."""
@@ -788,8 +828,7 @@ def modifica_servizio(request, nome):
 
 
 def aggiungi_stagione(request):
-    """A4 - Definisce un nuovo periodo stagionale (nessuna modifica/eliminazione prevista,
-    coerentemente con l'Ambiguità 9: ogni stagione è definita una tantum)."""
+    """A4 - Definisce un nuovo periodo stagionale."""
     if not personale_autorizzato(request, 'amministratore'):
         return redirect('BedAndBreakfast:login')
 
@@ -833,8 +872,8 @@ def tasso_occupazione(request):
     pagamenti = dict(Pagamento.objects.values_list('codiceprenotazione_id', 'data'))
 
     risultati = []
-    # tutte le camere, non solo quelle attive: una camera disattivata compare
-    # solo se nel mese ha avuto soggiorni (si veda più sotto)
+    # tutte le camere, non solo quelle attive, una camera disattivata compare
+    # solo se nel mese ha avuto soggiorni
     for camera in Camera.objects.all():
         candidate = Prenotazione.objects.filter(
             piano=camera.piano, numerocamera=camera.numerocamera,
