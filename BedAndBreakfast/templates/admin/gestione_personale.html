@@ -47,6 +47,11 @@
                                 Disattiva
                             </button>
                         </form>
+                        {% else %}
+                        <form method="post" action="{% url 'BedAndBreakfast:riattiva_personale' documento_identita=persona.documentoidentita %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-success">Riattiva</button>
+                        </form>
                     {% endif %}
                     </td>
                 </tr>
