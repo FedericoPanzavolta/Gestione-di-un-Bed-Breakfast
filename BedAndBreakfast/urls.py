@@ -53,6 +53,7 @@ urlpatterns = [
     path('gestione/camere/aggiungi/', views.aggiungi_camera, name='aggiungi_camera'),
     path('gestione/camere/<int:piano>/<int:numero_camera>/modifica/', views.modifica_camera, name='modifica_camera'),
     path('gestione/camere/<int:piano>/<int:numero_camera>/elimina/',  views.elimina_camera, name='elimina_camera'),
+    path('gestione/camere/<int:piano>/<int:numero_camera>/riattiva/', views.riattiva_camera, name='riattiva_camera'),
     path('gestione/recensioni/', views.elenco_recensioni, name='elenco_recensioni'),
     path('gestione/recensioni/<int:piano>/<int:numero_camera>/', views.recensioni_camera, name='recensioni_camera'),
 
@@ -61,6 +62,7 @@ urlpatterns = [
     path('gestione/personale/aggiungi/', views.aggiungi_personale, name='aggiungi_personale'),
     path('gestione/personale/<str:documento_identita>/modifica/', views.modifica_personale, name='modifica_personale'),
     path('gestione/personale/<str:documento_identita>/elimina/', views.elimina_personale, name='elimina_personale'),
+        path('gestione/personale/<str:documento_identita>/riattiva/', views.riattiva_personale, name='riattiva_personale'),
 
     # Servizi aggiuntivi (chiave: nome). Si usa <path:...> perché il nome
     # potrebbe contenere una barra (es. "transfer aeroporto/stazione");
@@ -69,6 +71,7 @@ urlpatterns = [
     path('gestione/servizi/aggiungi/', views.aggiungi_servizio, name='aggiungi_servizio'),
     path('gestione/servizi/modifica/<path:nome>/', views.modifica_servizio, name='modifica_servizio'),
     path('gestione/servizi/elimina/<path:nome>/', views.elimina_servizio, name='elimina_servizio'),
+    path('gestione/servizi/riattiva/<path:nome>/', views.riattiva_servizio, name='riattiva_servizio'),
 
     # Stagioni (solo elenco e aggiunta)
     path('gestione/stagioni/', views.gestione_stagioni, name='gestione_stagioni'),
