@@ -41,17 +41,15 @@
                             Modifica
                         </a>
                     {% if persona.attivo %}
-                        <form method="post" action="{% url 'BedAndBreakfast:elimina_personale' documento_identita=persona.documentoidentita %}" class="d-inline">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Disattivare questo membro del personale?');">
-                                Disattiva
-                            </button>
-                        </form>
-                        {% else %}
-                        <form method="post" action="{% url 'BedAndBreakfast:riattiva_personale' documento_identita=persona.documentoidentita %}" class="d-inline">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-sm btn-outline-success">Riattiva</button>
-                        </form>
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deactivateModal"
+                        data-action="{% url 'BedAndBreakfast:elimina_personale' documento_identita=persona.documentoidentita %}">
+                            Disattiva
+                        </button>
+                    {% else %}
+                        <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#reactivateModal"
+                        data-action="{% url 'BedAndBreakfast:riattiva_personale' documento_identita=persona.documentoidentita %}">
+                            Riattiva
+                        </button>
                     {% endif %}
                     </td>
                 </tr>
@@ -63,4 +61,60 @@
     <p class="text-muted">Nessun membro del personale registrato.</p>
 {% endif %}
 
+/* Modale di conferma Disattivazione Personale */
+<div class="modal fade" id="deactivateModal" tabindex="-1" aria-labelledby="deactivateModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" id="deactivateForm">
+                {% csrf_token %}
+                <div class="modal-header border-0 pb-0">
+                    <h2 class="modal-title h5" id="deactivateModalLabel">Disattivare il membro del personale?</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button>
+                </div>
+                <div class="modal-body">
+                    Il membro del personale verrà disattivato. Potrai riattivarlo in qualsiasi momento da questa pagina.
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annulla</button>
+                    <button type="submit" class="btn btn-danger">Disattiva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+/* Modale di conferma Riattivazione Personale */
+<div class="modal fade" id="reactivateModal" tabindex="-1" aria-labelledby="reactivateModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post">
+                {% csrf_token %}
+                <div class="modal-header border-0 pb-0">
+                    <h2 class="modal-title h5" id="reactivateModalLabel">Riattivare il membro del personale?</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button>
+                </div>
+                <div class="modal-body">
+                    Il membro del personale tornerà attivo.
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annulla</button>
+                    <button type="submit" class="btn btn-success">Riattiva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    ['deactivateModal', 'reactivateModal'].forEach(function (id) {
+        var modal = document.getElementById(id);
+        var form = modal.querySelector('form');
+        modal.addEventListener('show.bs.modal', function (event) {
+            form.action = event.relatedTarget.dataset.action;
+        });
+    });
+</script>
 {% endblock %}

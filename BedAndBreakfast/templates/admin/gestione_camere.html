@@ -43,19 +43,15 @@
                             Modifica
                         </a>
                     {% if camera.attivo %}
-                        <form method="post" action="{% url 'BedAndBreakfast:elimina_camera' piano=camera.piano numero_camera=camera.numerocamera %}" class="d-inline">
-                        {% csrf_token %}
-                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Disattivare questa camera?');">
-                                Disattiva
-                            </button>
-                        </form>
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deactivateModal" 
+                        data-action="{% url 'BedAndBreakfast:elimina_camera' piano=camera.piano numero_camera=camera.numerocamera %}">
+                            Disattiva
+                        </button>
                     {% else %}
-                    <form method="post" action="{% url 'BedAndBreakfast:riattiva_camera' piano=camera.piano numero_camera=camera.numerocamera %}" class="d-inline">
-                    {% csrf_token %}
-                        <button type="submit" class="btn btn-sm btn-outline-success">
+                        <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#reactivateModal"
+                        data-action="{% url 'BedAndBreakfast:riattiva_camera' piano=camera.piano numero_camera=camera.numerocamera %}">
                             Riattiva
                         </button>
-                    </form>
                     {% endif %}
                     </td>
                 </tr>
@@ -67,4 +63,61 @@
     <p class="text-muted">Nessuna camera registrata.</p>
 {% endif %}
 
+/* Modale di conferma Disattivazione Camera */
+<div class="modal fade" id="deactivateModal" tabindex="-1" aria-labelledby="deactivateModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" id="deactivateForm">
+                {% csrf_token %}
+                <div class="modal-header border-0 pb-0">
+                    <h2 class="modal-title h5" id="deactivateModalLabel">Disattivare la camera?</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button>
+                </div>
+                <div class="modal-body">
+                    La camera non sarà più prenotabile. Le prenotazioni già attive potranno comunque concludersi.
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annulla</button>
+                    <button type="submit" class="btn btn-danger">Disattiva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+/* Modale di conferma Riattivazione Camera */
+<div class="modal fade" id="reactivateModal" tabindex="-1" aria-labelledby="reactivateModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post">
+                {% csrf_token %}
+                <div class="modal-header border-0 pb-0">
+                    <h2 class="modal-title h5" id="reactivateModalLabel">Riattivare la camera?</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button>
+                </div>
+                <div class="modal-body">
+                    La camera tornerà prenotabile.
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annulla</button>
+                    <button type="submit" class="btn btn-success">Riattiva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    ['deactivateModal', 'reactivateModal'].forEach(function (id) {
+        var modal = document.getElementById(id);
+        var form = modal.querySelector('form');
+        modal.addEventListener('show.bs.modal', function (event) {
+            form.action = event.relatedTarget.dataset.action;
+        });
+    });
+</script>
 {% endblock %}
