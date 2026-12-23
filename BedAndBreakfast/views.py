@@ -36,6 +36,7 @@ PENALE_RITARDO = Decimal('0.20')
 # la view, se ritorna False, deve fare il redirect.
 # ---------------------------------------------------------------------------
 
+# Verifica la presenza dell'identificativo dell'ospite nella sessione.
 def ospite_loggato(request):
     """True se un ospite ha effettuato il login, False altrimenti"""
     if not request.session.get('ospite_pk'):
@@ -43,7 +44,7 @@ def ospite_loggato(request):
         return False
     return True
 
-
+# Verifica che il membro del personale sia autenticato, attivo e abilitato al ruolo richiesto.
 def personale_autorizzato(request, *ruoli_ammessi):
     """True se il personale collegato ha uno dei ruoli ammessi."""
     pk = request.session.get('personale_pk')
@@ -63,6 +64,8 @@ def personale_autorizzato(request, *ruoli_ammessi):
 # Funzioni di utility
 # ---------------------------------------------------------------------------
 
+
+# Aggiorna lo stato delle prenotazioni attive per cui non risulta effettuato il check-in e la partenza è trascorsa.
 def chiudi_prenotazioni_scadute():
     """No-show: prenotazioni attive, senza check-in, con data di partenza già passata."""
     Prenotazione.objects.filter(
@@ -72,6 +75,7 @@ def chiudi_prenotazioni_scadute():
     ).update(stato='no_show')
 
 
+# Ricava dalla richiesta il mese da utilizzare, predisponendo l'intervallo temporale corrispondente.
 def mese_selezionato(request):
     """Legge ?anno=...&mese=... dalla richiesta (default: il mese corrente).
 
@@ -81,13 +85,13 @@ def mese_selezionato(request):
     """
     oggi = timezone.now().date()
     try:
-        primo = date(int(request.GET.get('anno', oggi.year)),
-                     int(request.GET.get('mese', oggi.month)), 1)
+        primo = date(int(request.GET.get('anno', oggi.year)), int(request.GET.get('mese', oggi.month)), 1)
     except (TypeError, ValueError):
         primo = oggi.replace(day=1)
     giorni_del_mese = calendar.monthrange(primo.year, primo.month)[1]
     return primo, primo + timedelta(days=giorni_del_mese)
 
+# Converte il valore ricevuto in una data, gestendo i valori non convertibili.
 def parse_data(valore):
     """Da 'YYYY-MM-DD' a date, oppure None se non valida."""
     try:
@@ -95,6 +99,7 @@ def parse_data(valore):
     except (TypeError, ValueError):
         return None
 
+# Controlla la validità delle date di arrivo e partenza inserite nella richiesta.
 def periodo_valido(request, arrivo, partenza):
     if arrivo is None or partenza is None:
         messages.error(request, "Date non valide.")
@@ -107,6 +112,7 @@ def periodo_valido(request, arrivo, partenza):
         return False
     return True
 
+# Prepara il dettaglio delle voci che compongono l'importo da pagare per una prenotazione.
 def riepilogo_pagamento(prenotazione):
     """Calcola il dettaglio dell'importo di una prenotazione (usato da check_out)."""
     camera = Camera.objects.get(piano=prenotazione.piano, numerocamera=prenotazione.numerocamera)
@@ -147,6 +153,7 @@ def riepilogo_pagamento(prenotazione):
         'importo_totale': totale_camera + totale_extra + penale + totale_servizi,
     }
 
+# Determina la data effettiva di fine occupazione della camera in base allo stato del soggiorno.
 def fine_effettiva(prenotazione, data_pagamento, oggi):
     """Primo giorno (escluso) in cui la camera non è più occupata dal soggiorno.
 
@@ -158,6 +165,7 @@ def fine_effettiva(prenotazione, data_pagamento, oggi):
         return max(prenotazione.datapartenza, oggi)
     return prenotazione.datapartenza
 
+# Seleziona le prenotazioni per cui il check-out risulta ancora da registrare dopo la data prevista.
 def prenotazioni_ospiti_in_ritardo():
     """Prenotazioni con check-in fatto, partenza prevista già passata e check-out non registrato."""
     return Prenotazione.objects.filter(
@@ -170,6 +178,7 @@ def prenotazioni_ospiti_in_ritardo():
 # OSPITE — O1-O6
 # ---------------------------------------------------------------------------
 
+# Gestisce la registrazione di un nuovo ospite a partire dai dati inviati dal modulo.
 def registrazione_ospite(request):
     """O1 - Registra un nuovo ospite nel sistema."""
     if request.method == 'POST':
@@ -205,6 +214,7 @@ def registrazione_ospite(request):
     return render(request, 'ospiti/registrazione.html')
 
 
+# Ricerca le camere che soddisfano i parametri di capienza e periodo indicati dall'ospite.
 def verifica_disponibilita(request):
     """O2 - Elenca le camere con capienza sufficiente e libere nel periodo indicato."""
     camere_disponibili = None
@@ -232,7 +242,7 @@ def verifica_disponibilita(request):
             ).values_list('piano', 'numerocamera')
             camere_occupate = set(prenotazioni_sovrapposte)
 
-             # una camera con un ospite in ritardo sul check-out non è prenotabile
+            # una camera con un ospite in ritardo sul check-out non è prenotabile
             camere_occupate |= set(
                 prenotazioni_ospiti_in_ritardo().values_list('piano', 'numerocamera')
             )
@@ -246,6 +256,7 @@ def verifica_disponibilita(request):
     })
 
 
+# Gestisce la richiesta di prenotazione della camera selezionata.
 def effettua_prenotazione(request, piano, numero_camera):
     """O3 - Crea una prenotazione (con eventuali servizi aggiuntivi) per la camera indicata."""
     if not ospite_loggato(request):
@@ -327,6 +338,7 @@ def effettua_prenotazione(request, piano, numero_camera):
     })
 
 
+# Gestisce la cancellazione di una prenotazione associata all'ospite.
 def cancella_prenotazione(request, codice_prenotazione):
     """O4 - Cancella una prenotazione attiva, solo se il check-in non è ancora avvenuto."""
     if not ospite_loggato(request):
@@ -349,6 +361,7 @@ def cancella_prenotazione(request, codice_prenotazione):
     return redirect('BedAndBreakfast:le_mie_prenotazioni')
 
 
+# Recupera e mostra le prenotazioni associate all ospite autenticato.
 def le_mie_prenotazioni(request):
     """O5 - Elenca le prenotazioni effettuate dall'ospite loggato."""
     if not ospite_loggato(request):
@@ -365,6 +378,7 @@ def le_mie_prenotazioni(request):
     })
 
 
+# Gestisce l'inserimento di una recensione relativa a una prenotazione.
 def lascia_recensione(request, codice_prenotazione):
     """O6 - Lascia una recensione per un soggiorno completato (al più una per prenotazione)."""
     if not ospite_loggato(request):
@@ -403,6 +417,7 @@ def lascia_recensione(request, codice_prenotazione):
 
     return render(request, 'ospiti/lascia_recensione.html', {'prenotazione': prenotazione})
 
+# Recupera e mostra la recensione associata alla prenotazione indicata.
 def vedi_recensione(request, codice_prenotazione):
     """O6 (consultazione) - Mostra all'ospite la recensione che ha lasciato per un proprio soggiorno."""
     if not ospite_loggato(request):
@@ -422,6 +437,8 @@ def vedi_recensione(request, codice_prenotazione):
 # ---------------------------------------------------------------------------
 # RECEPTIONIST — R1-R5
 # ---------------------------------------------------------------------------
+
+# Gestisce la registrazione del check-in da parte del personale autorizzato.
 def check_in(request, codice_prenotazione):
     """R1 - Registra l'arrivo dell'ospite: la camera passa a 'occupata'."""
     if not personale_autorizzato(request, 'receptionist', 'amministratore'):
@@ -487,6 +504,7 @@ def check_in(request, codice_prenotazione):
 
     return render(request, 'receptionist/check_in.html', {'prenotazione': prenotazione})
 
+# Gestisce il check-out, il pagamento e l'aggiornamento dello stato della camera.
 def check_out(request, codice_prenotazione):
     """R2/R3 - Registra la partenza, genera il pagamento, la camera passa a 'da pulire'."""
     if not personale_autorizzato(request, 'receptionist', 'amministratore'):
@@ -528,6 +546,7 @@ def check_out(request, codice_prenotazione):
     return render(request, 'receptionist/check_out.html', {'prenotazione': prenotazione, 'riepilogo': riepilogo})
 
 
+# Raccoglie le prenotazioni relative agli arrivi e alle partenze della data selezionata.
 def arrivi_partenze(request):
     """R4 - Mostra gli arrivi e le partenze previsti per una data (default: oggi)."""
     if not personale_autorizzato(request, 'receptionist', 'amministratore'):
@@ -557,6 +576,8 @@ def arrivi_partenze(request):
 
 # R5 (receptionist) e P1 (addetto pulizie) condividono la stessa vista:
 # entrambi i ruoli possono consultare la lista delle camere da pulire.
+
+# Recupera l'elenco delle camere che risultano in attesa di pulizia.
 def lista_camere_da_pulire(request):
     """R5 / P1 - Elenca le camere nello stato 'da pulire'."""
     if not personale_autorizzato(request, 'receptionist', 'addetto_pulizie', 'amministratore'):
@@ -570,6 +591,7 @@ def lista_camere_da_pulire(request):
 # ADDETTO PULIZIE — P2 (P1 è sopra, condivisa con R5)
 # ---------------------------------------------------------------------------
 
+# Registra l'attività di pulizia della camera e ne aggiorna lo stato.
 def camera_pulita(request, piano, numero_camera):
     """P2 - Segna una camera come pulita: la camera torna 'disponibile'."""
     if not personale_autorizzato(request, 'addetto_pulizie'):
@@ -597,6 +619,7 @@ def camera_pulita(request, piano, numero_camera):
 # AMMINISTRATORE — A1-A9
 # ---------------------------------------------------------------------------
 
+# Gestisce l'inserimento di una nuova camera da parte dell'amministratore.
 def aggiungi_camera(request):
     """A1.1 - Aggiunge una nuova camera."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -618,7 +641,7 @@ def aggiungi_camera(request):
 
     return render(request, 'admin/aggiungi_camera.html')
 
-
+# Gestisce la disattivazione della camera selezionata.
 def elimina_camera(request, piano, numero_camera):
     """A1.2 - Disattiva una camera (soft delete tramite 'attivo')."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -639,6 +662,7 @@ def elimina_camera(request, piano, numero_camera):
     messages.success(request, "Camera disattivata.")
     return redirect('BedAndBreakfast:gestione_camere')
 
+# Gestisce la riattivazione della camera precedentemente disattivata.
 def riattiva_camera(request, piano, numero_camera):
     """A1.2 (inverso) - Riattiva una camera disattivata."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -653,8 +677,7 @@ def riattiva_camera(request, piano, numero_camera):
     messages.success(request, "Camera riattivata.")
     return redirect('BedAndBreakfast:gestione_camere')
 
-    
-
+# Gestisce l'aggiornamento dei dati della camera selezionata.
 def modifica_camera(request, piano, numero_camera):
     """A1.3 - Modifica i dettagli di una camera."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -673,7 +696,7 @@ def modifica_camera(request, piano, numero_camera):
 
     return render(request, 'admin/modifica_camera.html', {'camera': camera})
 
-
+# Gestisce l'inserimento di un nuovo membro del personale.
 def aggiungi_personale(request):
     """A2.1 - Aggiunge un nuovo membro del personale."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -712,7 +735,7 @@ def aggiungi_personale(request):
 
     return render(request, 'admin/aggiungi_personale.html')
 
-
+# Gestisce la disattivazione del membro del personale selezionato.
 def elimina_personale(request, documento_identita):
     """A2.2 - Disattiva un membro del personale (soft delete tramite 'attivo')."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -727,6 +750,7 @@ def elimina_personale(request, documento_identita):
     messages.success(request, "Membro del personale disattivato.")
     return redirect('BedAndBreakfast:gestione_personale')
 
+# Gestisce la riattivazione del membro del personale selezionato.
 def riattiva_personale(request, documento_identita):
     """A2.2 (inverso) - Riattiva un membro del personale disattivato."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -741,6 +765,7 @@ def riattiva_personale(request, documento_identita):
     messages.success(request, "Membro del personale riattivato.")
     return redirect('BedAndBreakfast:gestione_personale')
 
+# Gestisce l’aggiornamento dei dati del membro del personale selezionato.
 def modifica_personale(request, documento_identita):
     """A2.3 - Modifica i dati (es. contatti/ruolo) di un membro del personale."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -762,7 +787,7 @@ def modifica_personale(request, documento_identita):
 
     return render(request, 'admin/modifica_personale.html', {'persona': persona})
 
-
+# Gestisce l’inserimento di un nuovo servizio aggiuntivo.
 def aggiungi_servizio(request):
     """A3.1 - Aggiunge un nuovo servizio aggiuntivo."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -780,7 +805,7 @@ def aggiungi_servizio(request):
 
     return render(request, 'admin/aggiungi_servizio.html')
 
-
+# Gestisce la disattivazione del servizio aggiuntivo selezionato.
 def elimina_servizio(request, nome):
     """A3.2 - Disattiva un servizio aggiuntivo (soft delete tramite 'attivo')."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -795,6 +820,7 @@ def elimina_servizio(request, nome):
     messages.success(request, "Servizio disattivato.")
     return redirect('BedAndBreakfast:gestione_servizi')
 
+# Gestisce la riattivazione del servizio aggiuntivo selezionato.
 def riattiva_servizio(request, nome):
     """A3.2 (inverso) - Riattiva un servizio aggiuntivo disattivato."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -809,7 +835,7 @@ def riattiva_servizio(request, nome):
     messages.success(request, "Servizio riattivato.")
     return redirect('BedAndBreakfast:gestione_servizi')
 
-
+# Gestisce l'aggiornamento dei dati del servizio aggiuntivo selezionato.
 def modifica_servizio(request, nome):
     """A3.3 - Modifica descrizione/costo di un servizio aggiuntivo."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -826,7 +852,7 @@ def modifica_servizio(request, nome):
 
     return render(request, 'admin/modifica_servizio.html', {'servizio': servizio})
 
-
+# Gestisce l'inserimento di una nuova stagione e dei relativi parametri.
 def aggiungi_stagione(request):
     """A4 - Definisce un nuovo periodo stagionale."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -859,7 +885,7 @@ def aggiungi_stagione(request):
 
     return render(request, 'admin/aggiungi_stagione.html')
 
-
+# Prepara i dati utilizzati per rappresentare il tasso di occupazione delle camere.
 def tasso_occupazione(request):
     """A5 - Tasso di occupazione di ogni camera in un mese."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -906,7 +932,7 @@ def tasso_occupazione(request):
         'mese': d_inizio.month,
     })
 
-
+# Raccoglie i dati relativi al fatturato per il periodo selezionato.
 def fatturato_mensile(request):
     """A6 - Fatturato totale di un mese, suddiviso per tipologia di camera."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -934,7 +960,7 @@ def fatturato_mensile(request):
         'mese': mese,
     })
 
-
+# Raccoglie i servizi aggiuntivi più richiesti.
 def servizi_piu_richiesti(request):
     """A7 - I 3 servizi aggiuntivi più richiesti in un mese.
 
@@ -965,6 +991,7 @@ def servizi_piu_richiesti(request):
     })
 
 
+# Recupera le camere, per ogni tipologia, con la d=media recensioni più alta e quella più bassa.
 def recensioni_estreme(request):
     """A8 - Per ogni tipologia di camera, la camera con media recensioni più alta e più bassa."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -1000,7 +1027,7 @@ def recensioni_estreme(request):
 
     return render(request, 'admin/recensioni_estreme.html', {'estremi': estremi_per_tipologia})
 
-
+# Individua i servizi che rientrano sotto la soglia richiesta.
 def servizi_sotto_soglia(request):
     """A9 - Servizi aggiuntivi il cui fatturato in una data stagione non supera una soglia.
 
@@ -1035,6 +1062,7 @@ def servizi_sotto_soglia(request):
 
 # !!!!!!!!!!!! Nuova operazione admin, correggere relazione!!!!!!!!!!!!
 
+# Recupera l'elenco delle recensioni da mostrare nella relativa pagina.
 def elenco_recensioni(request):
     """Admin - Elenco delle camere con numero e media delle recensioni"""
     if not personale_autorizzato(request, 'amministratore'):
@@ -1056,7 +1084,7 @@ def elenco_recensioni(request):
 
     return render(request, 'admin/elenco_recensioni.html', {'camere': camere})
 
-
+# Recupera le recensioni riferite alla camera identificata dai parametri ricevuti.
 def recensioni_camera(request, piano, numero_camera):
     """Admin - Tutte le recensioni lasciate per una camera, dalla più recente."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -1082,6 +1110,7 @@ def recensioni_camera(request, piano, numero_camera):
 # Views di gestione per l'amministratore
 # ---------------------------------------------------------------------------
 
+# Prepara l'elenco delle camere per la pagina di gestione amministrativa.
 def gestione_camere(request):
     """Elenco di tutte le camere, con accesso alle azioni di modifica/disattivazione."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -1090,7 +1119,7 @@ def gestione_camere(request):
     camere = Camera.objects.all().order_by('piano', 'numerocamera')
     return render(request, 'admin/gestione_camere.html', {'camere': camere})
 
-
+# Prepara l'elenco dei membri del personale per la pagina di gestione amministrativa.
 def gestione_personale(request):
     """Elenco di tutto il personale, con accesso alle azioni di modifica/disattivazione."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -1099,7 +1128,7 @@ def gestione_personale(request):
     personale = Personale.objects.all().order_by('cognome', 'nome')
     return render(request, 'admin/gestione_personale.html', {'personale': personale})
 
-
+# Prepara l'elenco dei servizi aggiuntivi per la pagina di gestione amministrativa.
 def gestione_servizi(request):
     """Elenco di tutti i servizi aggiuntivi, con accesso alle azioni di modifica/disattivazione."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -1108,7 +1137,7 @@ def gestione_servizi(request):
     servizi = ServizioAggiuntivo.objects.all().order_by('nome')
     return render(request, 'admin/gestione_servizi.html', {'servizi': servizi})
 
-
+# Prepara l'elenco delle stagioni per la pagina di gestione amministrativa.
 def gestione_stagioni(request):
     """Elenco delle stagioni definite (nessuna modifica/eliminazione prevista, Ambiguità 9)."""
     if not personale_autorizzato(request, 'amministratore'):
@@ -1122,6 +1151,7 @@ def gestione_stagioni(request):
 # Login / logout (necessari per popolare la sessione usata sopra)
 # ---------------------------------------------------------------------------
 
+# Gestisce l'autenticazione di ospiti e personale e la memorizzazione dei dati nella sessione.
 def login_view(request):
     """Login unico per ospiti e personale: prova prima su Ospite, poi su Personale."""
     if request.method == 'POST':
@@ -1143,7 +1173,7 @@ def login_view(request):
 
     return render(request, 'login.html')
 
-
+# Termina la sessione corrente e reindirizza alla pagina iniziale.
 def logout_view(request):
     request.session.flush()
     return redirect('BedAndBreakfast:home')
