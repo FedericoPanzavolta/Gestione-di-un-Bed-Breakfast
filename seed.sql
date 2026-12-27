@@ -4,14 +4,15 @@
 -- * DB-MAIN version: 11.0.2              
 -- * Generator DATE: Sep 14 2021              
 -- * Generation DATE: Wed Sep  2 18:06:05 2026 
--- * LUN file: C:\Users\fedep\Desktop\Gestione di un B&B\Gestione di un Bed & Breakfast.lun 
+-- * LUN file: \Gestione di un Bed & Breakfast.lun 
 -- * Schema: Schema Logico/SQL1 
 -- ********************************************* 
 -- Database Section
 -- ________________ 
 -- CREATE database Schema Logico; (creato in automatico da db-main)
 
-CREATE DATABASE IF NOT EXISTS bedandbreakfast;
+DROP TABLE IF EXISTS bedandbreakfast;
+CREATE DATABASE bedandbreakfast;
 
 -- DBSpace Section
 -- _______________
