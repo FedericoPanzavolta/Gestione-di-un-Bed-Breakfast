@@ -11,7 +11,7 @@
 -- ________________ 
 -- CREATE database Schema Logico; (creato in automatico da db-main)
 
-DROP TABLE IF EXISTS bedandbreakfast;
+DROP DATABASE IF EXISTS bedandbreakfast;
 CREATE DATABASE bedandbreakfast;
 
 -- DBSpace Section

@@ -38,7 +38,7 @@ class Camera(models.Model):
 
     class Meta:
         
-        manage = False
+        managed = False
 
         # Nome della tabella corrispondente nel database.
         db_table = 'CAMERA'
@@ -62,7 +62,7 @@ class Include(models.Model):
     codiceprenotazione = models.ForeignKey('Prenotazione', models.CASCADE, db_column='codicePrenotazione')  # Field name made lowercase.
 
     class Meta:
-        manage = False
+        managed = False
 
         # Nome della tabella corrispondente nel database.
         db_table = 'INCLUDE'
@@ -90,7 +90,7 @@ class Occupante(models.Model):
     documentoidentita = models.CharField(db_column='documentoIdentita', max_length=9)  # Field name made lowercase.
 
     class Meta:
-        manage = False
+        managed = False
 
         # Nome della tabella corrispondente nel database.
         db_table = 'OCCUPANTE'
@@ -120,7 +120,7 @@ class Ospite(models.Model):
     documentoidentita = models.CharField(db_column='documentoIdentita', primary_key=True, max_length=9)  # Field name made lowercase.
 
     class Meta:
-        manage = False
+        managed = False
 
         # Nome della tabella corrispondente nel database.
         db_table = 'OSPITE'
@@ -146,7 +146,7 @@ class Pagamento(models.Model):
     data = models.DateField()
 
     class Meta:
-        manage = False
+        managed = False
 
         # Nome della tabella corrispondente nel database.
         db_table = 'PAGAMENTO'
@@ -179,7 +179,7 @@ class Personale(models.Model):
     attivo = models.BooleanField()
 
     class Meta:
-        manage = False
+        managed = False
 
         # Nome della tabella corrispondente nel database.
         db_table = 'PERSONALE'
@@ -232,7 +232,7 @@ class Prenotazione(models.Model):
     datainiziostagione = models.ForeignKey('Stagione', models.PROTECT, db_column='dataInizioStagione', blank=True, null=True)  # Field name made lowercase.
 
     class Meta:
-        manage = False
+        managed = False
 
         # Nome della tabella corrispondente nel database.
         db_table = 'PRENOTAZIONE'
@@ -266,7 +266,7 @@ class Pulizia(models.Model):
     documentoidentitaaddetto = models.ForeignKey(Personale, models.PROTECT, db_column='documentoIdentitaAddetto')  # Field name made lowercase.
 
     class Meta:
-        manage = False
+        managed = False
         
         # Nome della tabella corrispondente nel database.
         db_table = 'PULIZIA'
@@ -295,7 +295,7 @@ class Recensione(models.Model):
     data = models.DateField()
 
     class Meta:
-        manage = False
+        managed = False
 
         # Nome della tabella corrispondente nel database.
         db_table = 'RECENSIONE'
@@ -319,7 +319,7 @@ class ServizioAggiuntivo(models.Model):
     attivo = models.BooleanField()
 
     class Meta:
-        manage = False
+        managed = False
         
         # Nome della tabella corrispondente nel database.
         db_table = 'SERVIZIO_AGGIUNTIVO'
@@ -340,7 +340,7 @@ class Stagione(models.Model):
     datafine = models.DateField(db_column='dataFine')  # Field name made lowercase.
 
     class Meta:
-        manage = False
+        managed = False
         
         # Nome della tabella corrispondente nel database.
         db_table = 'STAGIONE'
