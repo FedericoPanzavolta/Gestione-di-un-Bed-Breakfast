@@ -344,6 +344,11 @@ def cancella_prenotazione(request, codice_prenotazione):
     if not ospite_loggato(request):
         return redirect('BedAndBreakfast:login')
 
+    if request.method != 'POST':
+        return redirect('BedAndBreakfast:le_mie_prenotazioni')
+
+    chiudi_prenotazioni_scadute()
+
     prenotazione = get_object_or_404(
         Prenotazione,
         codiceprenotazione=codice_prenotazione,
@@ -597,6 +602,9 @@ def camera_pulita(request, piano, numero_camera):
     if not personale_autorizzato(request, 'addetto_pulizie'):
         return redirect('BedAndBreakfast:login')
 
+    if request.method != 'POST':
+        return redirect('BedAndBreakfast:lista_camere_da_pulire')
+
     camera = get_object_or_404(Camera, piano=piano, numerocamera=numero_camera, stato='da pulire')
 
     with transaction.atomic():
@@ -651,6 +659,7 @@ def elimina_camera(request, piano, numero_camera):
         return redirect('BedAndBreakfast:gestione_camere')
 
     camera = get_object_or_404(Camera, piano=piano, numerocamera=numero_camera)
+    chiudi_prenotazioni_scadute()
     ancora_attive = Prenotazione.objects.filter(
             piano=piano, numerocamera=numero_camera, stato='attiva',).count()
     if ancora_attive:
