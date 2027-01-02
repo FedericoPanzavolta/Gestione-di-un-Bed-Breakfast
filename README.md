@@ -3,6 +3,25 @@
 Progetto per il corso di Basi di Dati. Applicazione web realizzata con Django (Python) su database MySQL.
  
 Lo schema del database **non** è creato da Django: si crea con lo script `seed.sql` (generato da DB-MAIN), e i dati di prova si caricano con `popola.sql`. Django usa le tabelle esistenti e crea solo le proprie tabelle interne (sessioni, ecc.).
+
+## Requisiti
+
+### Installare uv (se non è presente)
+
+Controlla con `uv --version`. Se il comando non esiste:
+
+```bash
+# macOS / Linux
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+```powershell
+# Windows (PowerShell)
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+Poi **chiudi e riapri il terminale**, così il comando `uv` viene riconosciuto.
+
  
 ## Installazione e avvio
  
@@ -13,19 +32,25 @@ Da lanciare in MySQL Workbench, **in quest'ordine**, i due script:
 1. `seed.sql` — crea il database `bedandbreakfast` e tutte le tabelle, con i vincoli.
 2. `popola.sql` — inserisce i dati di prova. Va eseguito **per intero**.
  
-Da terminale:
+Oppure da terminale:
  
 ```bash
 mysql -u root -p < seed.sql
 mysql -u root -p < popola.sql
 ```
  
-### 2. Ambiente Python
+### 2. Dipendenze e Django
  
-Con **uv**:
- 
+Nella cartella del progetto (quella con `manage.py`):
+
 ```bash
 uv sync
+```
+
+Per verificare l'installazione di Django:
+
+```bash
+uv run python -m django --version
 ```
  
 Oppure con **pip**:
@@ -37,12 +62,16 @@ python -m venv .venv
 pip install "django<6.0.8" mysqlclient python-decouple
 ```
  
-`mysqlclient` su Linux richiede le librerie di sviluppo di MySQL (ad esempio `libmysqlclient-dev`); su Windows e macOS di norma si installa direttamente.
+### 3. Configurazione del database
  
-### 3. Configurazione
- 
-Nella cartella del progetto (quella con `manage.py`) crea un file `.env` con i dati di accesso al database:
- 
+Le credenziali di MySQL non sono nel repository. Nella cartella del progetto crea un file `.env`, partendo dall'esempio:
+
+```bash
+cp .env.example .env        # Windows: copy .env.example .env
+```
+
+e modifica i valori:
+
 ```
 DB_HOST=localhost
 DB_PORT=3306
@@ -50,11 +79,13 @@ DB_NAME=bedandbreakfast
 DB_USER=root
 DB_PASSWORD=la_tua_password
 ```
+
+Se una variabile manca, vengono usati i valori predefiniti (`localhost`, `3306`, `bedandbreakfast`, `root`, password vuota).
  
 ### 4. Tabelle interne di Django
  
 ```bash
-python manage.py migrate
+uv run manage.py migrate
 ```
 
 (Con uv: `uv run python manage.py migrate`.)
@@ -64,12 +95,12 @@ Questo comando crea soltanto le tabelle di servizio di Django (sessioni, autenti
 ### 5. Avvio
  
 ```bash
-python manage.py runserver
+uv run manage.py runserver
 ```
-
-(Con uv: `uv run python manage.py runserver`.)
  
-Apri `http://127.0.0.1:8000/` nel browser.
+Apri `http://127.0.0.1:8000/BedAndBreakfast/` nel browser
+
+Per fermare il server: `Ctrl+C`.
  
 ## Credenziali di prova
  
@@ -98,6 +129,7 @@ Per ricreare anche lo schema, riesegui `seed.sql` (cancella e ricrea il database
  
 - `seed.sql` — schema del database (tabelle e vincoli).
 - `popola.sql` — dati di prova.
+- `pyproject.toml`, `uv.lock` — dipendenze del progetto (gestite da uv).
 - `BnB/` — configurazione del progetto Django.
 - `BedAndBreakfast/models.py` — un modello per ogni tabella.
 - `BedAndBreakfast/views.py` — una funzione per ogni operazione (ospite, receptionist, addetto alle pulizie, amministratore).
